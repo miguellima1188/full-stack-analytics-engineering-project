@@ -1,0 +1,45 @@
+---
+title: "Análise de Performance Olist"
+author: "Miguel - Analytical Engineer"
+date: "2026-05-06"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+
+```{r conexao_banco, include=FALSE}
+library(tidyverse)
+library(DBI)
+library(RSQLite)
+
+con <- dbConnect(RSQLite::SQLite(), "./data/olist.db")
+```
+
+
+```{sql, connection=con, output.var="df_vendas_top", include = FALSE}
+-- O resultado desta query será salvo automaticamente no objeto 'df_vendas_top'
+SELECT 
+    p.product_category_name, 
+    SUM(i.price) as faturamento
+FROM olist_order_items_dataset i
+JOIN olist_products_dataset p ON i.product_id = p.product_id
+WHERE p.product_category_name IS NOT NULL
+GROUP BY 1
+ORDER BY 2 DESC
+LIMIT 10
+```
+
+# Visualização do Top 10 em faturamento
+```{r grafico_vendas, echo=FALSE}
+# Usando o objeto que o SQL criou acima
+ggplot(df_vendas_top, aes(x = reorder(product_category_name, faturamento), y = faturamento)) +
+  geom_col(fill = "steelblue") +
+  coord_flip() +
+  theme_minimal() +
+  labs(title = "Top 10 Categorias por Faturamento",
+       x = "Categoria",
+       y = "Total (R$)")
+```
